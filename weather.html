@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q版清新天氣預報</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* 馬卡龍漸層背景 */
+            background: linear-gradient(135deg, #FFE4E1 0%, #E0FFFF 50%, #F0FFF0 100%);
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #6D4C41; /* 柔和的咖啡色文字，比黑色更搭淺色系 */
+            overflow: hidden;
+        }
+
+        /* 主卡片容器 */
+        .weather-card {
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            width: 90%;
+            max-width: 400px;
+            border-radius: 40px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(255, 182, 193, 0.4), inset 0 0 0 2px rgba(255,255,255,0.5);
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Q版小兔子裝飾 */
+        .cute-animal {
+            position: absolute;
+            top: -65px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 100px;
+            z-index: -1;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translate(-50%, 0px); }
+            50% { transform: translate(-50%, -10px); }
+            100% { transform: translate(-50%, 0px); }
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: #ff9a9e;
+        }
+
+        .date-display {
+            font-size: 1rem;
+            color: #a18cd1;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        /* 天氣資訊區塊 */
+        .weather-info {
+            background: #FFF8DC;
+            border-radius: 30px;
+            padding: 20px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.03);
+        }
+
+        .weather-icon {
+            font-size: 5rem;
+            line-height: 1;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1));
+        }
+
+        .temperature {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #FFB6C1;
+            margin-bottom: 5px;
+        }
+
+        .description {
+            font-size: 1.2rem;
+            color: #87CEFA;
+            font-weight: bold;
+        }
+
+        /* 勵志小語區塊 */
+        .quote-box {
+            background: #F0F8FF;
+            border-radius: 20px;
+            padding: 15px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #7b9acc;
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        .quote-box::before {
+            content: '❝';
+            font-size: 2rem;
+            color: #B0C4DE;
+            position: absolute;
+            top: -5px;
+            left: 10px;
+            opacity: 0.5;
+        }
+
+        /* 旋鈕控制區塊 */
+        .knob-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .knob-label {
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            color: #FFa07a;
+            font-weight: bold;
+        }
+
+        /* 自訂馬卡龍旋鈕 */
+        .knob-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #FFF;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08), inset 0 2px 5px rgba(255,255,255,1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            touch-action: none; /* 讓觸控螢幕也能順利滑動旋鈕 */
+        }
+
+        .knob-wrapper:active {
+            cursor: grabbing;
+        }
+
+        .knob {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            position: relative;
+            transition: transform 0.1s ease-out;
+            /* 預設旋轉角度 */
+            transform: rotate(0deg);
+        }
+
+        /* 旋鈕上的指示點 */
+        .knob-indicator {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            background-color: #FFB6C1;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(255, 182, 193, 0.5);
+        }
+
+        .knob-ticks {
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .tick {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #D3D3D3;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            margin-top: -3px;
+            margin-left: -3px;
+        }
+
+        .tick.active {
+            background: #FFB6C1;
+            transform: scale(1.5);
+            transition: all 0.3s;
+        }
+
+        /* 讀取中動畫 */
+        .loading {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.9);
+            border-radius: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            font-size: 1.2rem;
+            color: #FFB6C1;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-card">
+        <!-- Q版兔子 SVG -->
+        <svg class="cute-animal" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <g transform="translate(0, 50)">
+                <!-- 兔子耳朵 -->
+                <path d="M 60 100 C 50 30, 80 10, 90 40 C 95 60, 80 90, 80 100" fill="#FFF" stroke="#FFC0CB" stroke-width="3"/>
+                <path d="M 65 90 C 60 40, 75 30, 80 50 C 85 70, 75 90, 75 90" fill="#FFE4E1"/>
+                
+                <path d="M 140 100 C 150 30, 120 10, 110 40 C 105 60, 120 90, 120 100" fill="#FFF" stroke="#FFC0CB" stroke-width="3"/>
+                <path d="M 135 90 C 140 40, 125 30, 120 50 C 115 70, 125 90, 125 90" fill="#FFE4E1"/>
+                
+                <!-- 兔子臉部 -->
+                <ellipse cx="100" cy="110" rx="45" ry="35" fill="#FFF" stroke="#FFC0CB" stroke-width="3"/>
+                
+                <!-- 眼睛 -->
+                <circle cx="85" cy="105" r="4" fill="#5D4037"/>
+                <circle cx="115" cy="105" r="4" fill="#5D4037"/>
+                
+                <!-- 腮紅 -->
+                <ellipse cx="70" cy="115" rx="6" ry="4" fill="#FFB6C1" opacity="0.6"/>
+                <ellipse cx="130" cy="115" rx="6" ry="4" fill="#FFB6C1" opacity="0.6"/>
+                
+                <!-- 嘴巴 -->
+                <path d="M 95 115 Q 100 120 105 115" fill="none" stroke="#5D4037" stroke-width="2" stroke-linecap="round"/>
+                
+                <!-- 小手手扒著卡片邊緣 -->
+                <circle cx="75" cy="140" r="10" fill="#FFF" stroke="#FFC0CB" stroke-width="2"/>
+                <circle cx="125" cy="140" r="10" fill="#FFF" stroke="#FFC0CB" stroke-width="2"/>
+            </g>
+        </svg>
+
+        <div id="loading" class="loading">正在呼叫天氣精靈... 🌤️</div>
+
+        <div class="header">
+            <h1>我的天氣小站</h1>
+            <div class="date-display" id="date-display">2026年 x月 x日</div>
+        </div>
+
+        <div class="weather-info">
+            <div class="weather-icon" id="weather-icon">☁️</div>
+            <div class="temperature" id="temperature">--°C</div>
+            <div class="description" id="description">讀取中...</div>
+        </div>
+
+        <div class="quote-box" id="quote-display">
+            準備好迎接美好的一天了嗎？
+        </div>
+
+        <div class="knob-container">
+            <div class="knob-label">轉轉我看哪天天氣 🐾</div>
+            <div class="knob-wrapper" id="knob-wrapper">
+                <div class="knob-ticks" id="knob-ticks"></div>
+                <div class="knob" id="knob">
+                    <div class="knob-indicator"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 勵志小語題庫
+        const quotes = [
+            "每一次的日出，都是一個充滿希望的新開始。☀️",
+            "保持微笑，好運就會像小動物一樣悄悄靠近你哦！🐾",
+            "今天也要元氣滿滿，做最閃亮的自己！✨",
+            "放慢腳步，欣賞沿途的風景，生活處處是驚喜。🌸",
+            "你是最棒的，請一定要相信自己！💪",
+            "壞天氣總會過去的，溫暖的陽光終會到來。🌈",
+            "每天都是獨一無二的禮物，好好享受今天吧！🎁",
+            "深呼吸，把煩惱都吐出去，吸進滿滿的正能量！🍃",
+            "喝杯溫熱的奶茶，讓心情跟著甜起來吧！🧋",
+            "就算遇到雨天，也可以在水坑裡快樂地跳舞！🌧️💃"
+        ];
+
+        // 天氣代碼轉換為 Emoji 與文字描述 (基於 WMO 天氣代碼)
+        const weatherMapping = {
+            0: { icon: '☀️', text: '晴朗無雲' },
+            1: { icon: '🌤️', text: '晴時多雲' },
+            2: { icon: '⛅', text: '多雲' },
+            3: { icon: '☁️', text: '陰天' },
+            45: { icon: '🌫️', text: '有霧' },
+            48: { icon: '🌫️', text: '有霧' },
+            51: { icon: '🌧️', text: '毛毛雨' },
+            53: { icon: '🌧️', text: '小雨' },
+            55: { icon: '🌧️', text: '微雨' },
+            61: { icon: '🌧️', text: '陣雨' },
+            63: { icon: '🌧️', text: '中雨' },
+            65: { icon: '🌧️', text: '大雨' },
+            71: { icon: '❄️', text: '小雪' },
+            73: { icon: '❄️', text: '中雪' },
+            75: { icon: '❄️', text: '大雪' },
+            80: { icon: '🌦️', text: '陣雨' },
+            95: { icon: '⛈️', text: '雷雨' },
+            99: { icon: '⛈️', text: '狂風雷暴' }
+        };
+
+        let forecastData = [];
+        let currentSelectedDay = 0; // 0 = 今天, 1 = 明天... 最多到 6
+
+        // 隨機選擇勵志小語
+        function setRandomQuote() {
+            const quoteEl = document.getElementById('quote-display');
+            const randomIdx = Math.floor(Math.random() * quotes.length);
+            quoteEl.innerText = quotes[randomIdx];
+        }
+
+        // 取得天氣資料 (使用免授權碼的 Open-Meteo API，預設抓取台灣台北/新北附近座標)
+        async function fetchWeather() {
+            try {
+                const lat = 25.0330;
+                const lon = 121.5654;
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTaipei`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                // 整理未來七天的資料
+                forecastData = data.daily.time.map((time, index) => ({
+                    date: time,
+                    code: data.daily.weathercode[index],
+                    maxTemp: Math.round(data.daily.temperature_2m_max[index]),
+                    minTemp: Math.round(data.daily.temperature_2m_min[index])
+                }));
+
+                // 隱藏讀取畫面，顯示今天天氣
+                document.getElementById('loading').style.display = 'none';
+                updateWeatherDisplay(0);
+                
+            } catch (error) {
+                console.error("無法取得天氣資訊:", error);
+                document.getElementById('loading').innerText = "哎呀，天氣精靈迷路了 😢";
+            }
+        }
+
+        // 更新畫面顯示
+        function updateWeatherDisplay(dayIndex) {
+            if (!forecastData || forecastData.length === 0) return;
+            
+            const data = forecastData[dayIndex];
+            const mapping = weatherMapping[data.code] || { icon: '🌈', text: '未知天氣' };
+            
+            // 日期格式化
+            const dateObj = new Date(data.date);
+            const today = new Date();
+            let dateText = `${dateObj.getMonth() + 1}月 ${dateObj.getDate()}日`;
+            
+            if (dayIndex === 0) dateText += ' (今天)';
+            else if (dayIndex === 1) dateText += ' (明天)';
+            else if (dayIndex === 2) dateText += ' (後天)';
+            else {
+                const days = ['日', '一', '二', '三', '四', '五', '六'];
+                dateText += ` (星期${days[dateObj.getDay()]})`;
+            }
+
+            document.getElementById('date-display').innerText = dateText;
+            document.getElementById('weather-icon').innerText = mapping.icon;
+            document.getElementById('temperature').innerText = `${data.minTemp}° ~ ${data.maxTemp}°C`;
+            document.getElementById('description').innerText = mapping.text;
+
+            // 切換日期時順便換一句小語，讓畫面感覺更活潑
+            setRandomQuote();
+        }
+
+        // 旋鈕互動邏輯 (Knob Logic)
+        const knobWrapper = document.getElementById('knob-wrapper');
+        const knob = document.getElementById('knob');
+        const ticksContainer = document.getElementById('knob-ticks');
+        let isDragging = false;
+        const totalDays = 7;
+        const maxAngle = 180; // 旋鈕總共可以轉的範圍 (-90度 到 90度)
+        let currentAngle = -90; // 初始在最左邊 (今天)
+        
+        // 建立旋鈕刻度點
+        for (let i = 0; i < totalDays; i++) {
+            const tick = document.createElement('div');
+            tick.classList.add('tick');
+            // 計算每個刻度的角度 (-90 到 +90)
+            const angle = -90 + (i * (maxAngle / (totalDays - 1)));
+            const radius = 55; // 刻度距離圓心的半徑
+            const x = Math.sin(angle * Math.PI / 180) * radius;
+            const y = -Math.cos(angle * Math.PI / 180) * radius;
+            
+            tick.style.transform = `translate(${x}px, ${y}px)`;
+            tick.id = `tick-${i}`;
+            ticksContainer.appendChild(tick);
+        }
+
+        function updateKnobUI(angle) {
+            knob.style.transform = `rotate(${angle}deg)`;
+            
+            // 計算目前屬於哪一天 (0 到 6)
+            let normalized = angle + 90; // 將 -90~90 轉成 0~180
+            let step = maxAngle / (totalDays - 1);
+            let dayIndex = Math.round(normalized / step);
+            
+            // 確保在範圍內
+            dayIndex = Math.max(0, Math.min(totalDays - 1, dayIndex));
+
+            // 更新刻度樣式
+            document.querySelectorAll('.tick').forEach((t, idx) => {
+                if(idx === dayIndex) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+
+            // 如果日期改變了，更新天氣資料
+            if (dayIndex !== currentSelectedDay) {
+                currentSelectedDay = dayIndex;
+                updateWeatherDisplay(currentSelectedDay);
+            }
+        }
+
+        // 計算滑鼠/手指與旋鈕中心的角度
+        function calculateAngle(e) {
+            const rect = knobWrapper.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const deltaX = clientX - centerX;
+            const deltaY = clientY - centerY;
+            
+            // Math.atan2 回傳弧度，轉換為角度
+            let rad = Math.atan2(deltaY, deltaX);
+            let deg = rad * (180 / Math.PI);
+            
+            // 調整角度，讓 0 度在正上方，並且限制在 -90 到 90 之間
+            deg = deg + 90; 
+            
+            // 修正角度範圍以適合我們的設計
+            if (deg > 180) deg -= 360;
+            if (deg < -90) deg = -90;
+            if (deg > 90) deg = 90;
+
+            return deg;
+        }
+
+        // 滑鼠與觸控事件綁定
+        const startDrag = (e) => {
+            isDragging = true;
+            let angle = calculateAngle(e);
+            updateKnobUI(angle);
+        };
+
+        const onDrag = (e) => {
+            if (!isDragging) return;
+            e.preventDefault(); // 防止手機螢幕滾動
+            let angle = calculateAngle(e);
+            updateKnobUI(angle);
+        };
+
+        const stopDrag = () => {
+            if(!isDragging) return;
+            isDragging = false;
+            // 鬆開手時，吸附到最近的刻度 (Snap)
+            let step = maxAngle / (totalDays - 1);
+            let snapAngle = -90 + (currentSelectedDay * step);
+            updateKnobUI(snapAngle);
+        };
+
+        knobWrapper.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('mouseup', stopDrag);
+
+        knobWrapper.addEventListener('touchstart', startDrag, {passive: false});
+        document.addEventListener('touchmove', onDrag, {passive: false});
+        document.addEventListener('touchend', stopDrag);
+
+        // 初始化
+        window.onload = () => {
+            setRandomQuote();
+            updateKnobUI(-90); // 初始轉到最左邊 (今天)
+            fetchWeather();
+        };
+
+    </script>
+</body>
+</html>
